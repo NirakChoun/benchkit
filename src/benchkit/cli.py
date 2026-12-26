@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from benchkit import config, report, runner
+from benchkit import config, model, report, runner
 
 
 def main(arguments: list[str] | None = None) -> int:
@@ -22,7 +22,14 @@ def main(arguments: list[str] | None = None) -> int:
     show.add_argument("--x", help="parameter for the x axis (default: the last one)")
     show.add_argument("--baseline", metavar="PARAMETER=VALUE", help="add a speedup column")
 
+    guess = commands.add_parser("predict", help="compare results with the model")
+    guess.add_argument("machine", type=Path)
+    guess.add_argument("kernel", choices=sorted(model.KERNELS))
+    guess.add_argument("folder", type=Path)
+
     options = parser.parse_args(arguments)
+    if options.action == "predict":
+        return predict(options)
     try:
         if options.action == "run":
             experiment = config.load(options.config)
@@ -35,6 +42,21 @@ def main(arguments: list[str] | None = None) -> int:
     except FileExistsError as e:
         print(f"benchkit: {e.filename} already exists, use --out", file=sys.stderr)
         return 2
+    return 0
+
+
+def predict(options: argparse.Namespace) -> int:
+    try:
+        machine = model.Machine.load(options.machine)
+        raw, meta = report.load_raw(options.folder)
+    except (OSError, ValueError, TypeError) as e:
+        print(f"benchkit: {e}", file=sys.stderr)
+        return 2
+    table = report.summarize(raw, list(meta["sweep"]))
+    result = model.compare(table, options.kernel, machine)
+    result = result.drop(columns=["min_ns", "p95_ns", "runs", "failed"])
+    print(f"ESTIMATED for {machine.name}, MEASURED on {meta['cpu']}")
+    print(result.to_string(index=False, float_format=lambda v: f"{v:.4g}"))
     return 0
 
 

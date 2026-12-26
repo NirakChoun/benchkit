@@ -1,0 +1,6 @@
+# One performance core of an Apple M2 Pro (MacBook Pro 14, 16 GB). Each line says where it comes from.
+name = "Apple M2 Pro, one performance core"
+peak_gflops = 56.0       # Estimated: about 3.5 GHz x 2 doubles per vector x 2 (FMA) x 4 units
+bandwidth_gb_s = 90.0    # Measured: triad on 1.2 GB, best of 7, one thread, clang -O3 -mcpu=native
+cache_kb = 16384         # Reported by sysctl hw.perflevel0.l2cachesize (shared by 3 cores)
+cache_bandwidth_gb_s = 105.0  # Measured: the same triad on 1 to 6 MB, so it runs in the L2 cache
