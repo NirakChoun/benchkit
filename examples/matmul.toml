@@ -1,0 +1,7 @@
+name = "matmul"
+command = ["./build/matmul", "{version}", "{n}"]
+repeats = 7
+
+[sweep]
+version = ["naive", "blocked"]
+n = [64, 128, 256, 512, 1024]
