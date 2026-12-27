@@ -1,9 +1,10 @@
+import json
 from pathlib import Path
 
 import pandas as pd
 import pytest
 
-from benchkit.report import add_speedup, plot_times, summarize
+from benchkit.report import add_speedup, load_raw, plot_times, summarize
 
 
 def rows(*data: tuple[str, int, str, float | None]) -> pd.DataFrame:
@@ -45,3 +46,19 @@ def test_plot_is_written(tmp_path: Path) -> None:
     table = summarize(RAW, ["version", "n"])
     plot_times(table, "n", "version", {"name": "demo"}, tmp_path / "times.png")
     assert (tmp_path / "times.png").stat().st_size > 1000
+
+
+def test_a_number_can_be_the_baseline() -> None:
+    table = add_speedup(summarize(RAW, ["version", "n"]), "n", "8")
+    assert table.set_index(["version", "n"]).loc[("slow", 8), "speedup"] == 1
+
+
+def test_text_values_stay_text(tmp_path: Path) -> None:
+    (tmp_path / "meta.json").write_text(json.dumps({"sweep": {"v": ["1.10", "NA"], "n": [1]}}))
+    (tmp_path / "raw.csv").write_text(
+        "v,n,repeat,status,time_ns\n1.10,1,0,ok,5\nNA,1,0,ok,6\nNA,1,1,timeout,\n"
+    )
+    table = summarize(load_raw(tmp_path)[0], ["v", "n"])
+    assert list(table["v"]) == ["1.10", "NA"]
+    assert list(table["median_ns"]) == [5, 6]
+    assert list(table["failed"]) == [0, 1]

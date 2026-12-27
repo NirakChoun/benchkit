@@ -15,7 +15,9 @@ from benchkit.config import Experiment, Point
 def run_once(command: list[str], timeout_s: float) -> tuple[str, float | None]:
     """Returns (status, time in ns). The time is None unless the status is "ok"."""
     try:
-        done = subprocess.run(command, capture_output=True, text=True, timeout=timeout_s)
+        done = subprocess.run(
+            command, capture_output=True, encoding="utf-8", errors="replace", timeout=timeout_s
+        )
     except subprocess.TimeoutExpired:
         return "timeout", None
     except OSError as e:
@@ -74,6 +76,7 @@ def metadata(experiment: Experiment) -> dict[str, object]:
         "sweep": {k: list(v) for k, v in experiment.sweep.items()},
         "repeats": experiment.repeats,
         "warmups": experiment.warmups,
+        "timeout_s": experiment.timeout_s,
         "seed": experiment.seed,
         "date": datetime.now(UTC).isoformat(timespec="seconds"),
         "machine": platform.machine(),
