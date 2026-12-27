@@ -13,7 +13,14 @@ import matplotlib.pyplot as plt  # noqa: E402
 
 def load_raw(folder: Path) -> tuple[pd.DataFrame, dict[str, Any]]:
     meta: dict[str, Any] = json.loads((folder / "meta.json").read_text())
-    return pd.read_csv(folder / "raw.csv"), meta
+    # Text stays text: without this, pandas turns "1.10" into 1.1 and "NA" into nothing.
+    text = {
+        k: str for k, values in meta["sweep"].items() if any(isinstance(v, str) for v in values)
+    }
+    raw = pd.read_csv(
+        folder / "raw.csv", dtype=text, keep_default_na=False, na_values={"time_ns": [""]}
+    )
+    return raw, meta
 
 
 def summarize(raw: pd.DataFrame, keys: list[str]) -> pd.DataFrame:
@@ -44,10 +51,13 @@ def add_speedup(table: pd.DataFrame, key: str, baseline: str) -> pd.DataFrame:
         for c in table.columns
         if c not in {key, "median_ns", "min_ns", "p95_ns", "runs", "failed"}
     ]
-    if baseline not in set(table[key]):
-        raise ValueError(f"no {key} called {baseline!r} in the data")
+    # The baseline comes from the command line as text, but the column may hold numbers.
+    is_base = table[key].astype(str) == baseline
+    if not is_base.any():
+        choices = ", ".join(dict.fromkeys(table[key].astype(str)))
+        raise ValueError(f"no {key} called {baseline!r} in the data, choose from {choices}")
 
-    base = table[table[key] == baseline][[*others, "median_ns"]]
+    base = table[is_base][[*others, "median_ns"]]
     merged = (
         table.merge(base, on=others, suffixes=("", "_base"), how="left")
         if others

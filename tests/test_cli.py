@@ -30,3 +30,15 @@ def test_run_then_report(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> 
 def test_a_bad_file_is_explained(capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["run", "nothing.toml"]) == 2
     assert "can't read nothing.toml" in capsys.readouterr().err
+
+
+def test_report_works_when_every_run_failed(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    file = tmp_path / "demo.toml"
+    file.write_text('name = "demo"\ncommand = ["./missing", "{n}"]\n[sweep]\nn = [1, 2]\n')
+    out = tmp_path / "out"
+    assert main(["run", str(file), "--out", str(out)]) == 0
+    assert main(["report", str(out)]) == 0
+    assert "every run failed" in capsys.readouterr().out
+    assert not (out / "times.png").exists()

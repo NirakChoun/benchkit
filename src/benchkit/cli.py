@@ -76,7 +76,9 @@ def make_report(folder: Path, x: str | None, baseline: str | None) -> None:
 
     table.to_csv(folder / "summary.csv", index=False)
     lines = [k for k in keys if k != x]
-    if len(lines) <= 1 and pd.api.types.is_numeric_dtype(table[x]):
+    if table["runs"].sum() == 0:
+        print("every run failed, so there is no plot: see the status column in raw.csv")
+    elif len(lines) <= 1 and pd.api.types.is_numeric_dtype(table[x]):
         report.plot_times(table, x, lines[0] if lines else None, meta, folder / "times.png")
     print(f"{meta['name']} on {meta['cpu']}, {meta['repeats']} runs each, {meta['date']}")
     print(table.to_string(index=False, float_format=lambda v: f"{v:.4g}"))

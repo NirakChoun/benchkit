@@ -16,6 +16,7 @@ if kind == "crash": sys.exit(3)
 if kind == "silent": pass
 if kind == "garbage": print("time_ns fast")
 if kind == "hang": time.sleep(60)
+if kind == "binary": sys.stdout.buffer.write(b"\\xff\\xfe\\ntime_ns 125\\n")
 """
 
 
@@ -27,6 +28,7 @@ if kind == "hang": time.sleep(60)
         ("silent", ("no time_ns line", None)),
         ("garbage", ("bad output", None)),
         ("hang", ("timeout", None)),
+        ("binary", ("ok", 125.0)),
     ],
 )
 def test_every_kind_of_failure(kind: str, expected: tuple[str, float | None]) -> None:
@@ -56,7 +58,8 @@ def test_failures_are_kept(tmp_path: Path) -> None:
     rows = list(csv.DictReader(raw.open()))
     assert len(rows) == 4
     assert sorted(r["status"] for r in rows) == ["exit code 3"] * 2 + ["ok"] * 2
-    assert json.loads((tmp_path / "out" / "meta.json").read_text())["repeats"] == 2
+    meta = json.loads((tmp_path / "out" / "meta.json").read_text())
+    assert meta["repeats"] == 2 and meta["timeout_s"] == 60
 
     with pytest.raises(FileExistsError):
         run(experiment, tmp_path / "out")
