@@ -1,3 +1,4 @@
+#define _POSIX_C_SOURCE 200809L
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -36,14 +37,14 @@ int main(int argc, char **argv) {
     }
 
     struct timespec start, end;
-    timespec_get(&start, TIME_UTC);
+    clock_gettime(CLOCK_MONOTONIC, &start);
     if (strcmp(argv[1], "naive") == 0)
         naive(n, a, b, c);
     else if (strcmp(argv[1], "blocked") == 0)
         blocked(n, a, b, c);
     else
         return 1;
-    timespec_get(&end, TIME_UTC);
+    clock_gettime(CLOCK_MONOTONIC, &end);
 
     double sum = 0; /* use the result, so the compiler can't remove the work */
     for (size_t i = 0; i < n * n; i++) sum += c[i];

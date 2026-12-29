@@ -1,6 +1,7 @@
 name = "matmul"
 command = ["./build/matmul", "{version}", "{n}"]
 repeats = 7
+same_answer = "version"
 
 [sweep]
 version = ["naive", "blocked"]

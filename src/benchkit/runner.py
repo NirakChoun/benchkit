@@ -8,23 +8,30 @@ import subprocess
 from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import NamedTuple
 
 from benchkit.config import Experiment, Point
 
 
-def run_once(command: list[str], timeout_s: float) -> tuple[str, float | None]:
-    """Returns (status, time in ns). The time is None unless the status is "ok"."""
+class Result(NamedTuple):
+    status: str
+    time_ns: float | None = None  # only if the status is "ok"
+    checksum: str = ""  # empty if the program didn't print one
+
+
+def run_once(command: list[str], timeout_s: float) -> Result:
     try:
         done = subprocess.run(
             command, capture_output=True, encoding="utf-8", errors="replace", timeout=timeout_s
         )
     except subprocess.TimeoutExpired:
-        return "timeout", None
+        return Result("timeout")
     except OSError as e:
-        return f"can't start: {e.strerror}", None
+        return Result(f"can't start: {e.strerror}")
     if done.returncode != 0:
-        return f"exit code {done.returncode}", None
-    return parse_time(done.stdout)
+        return Result(f"exit code {done.returncode}")
+    status, time_ns = parse_time(done.stdout)
+    return Result(status, time_ns, parse_checksum(done.stdout))
 
 
 def parse_time(output: str) -> tuple[str, float | None]:
@@ -38,6 +45,15 @@ def parse_time(output: str) -> tuple[str, float | None]:
                     return "bad output", None
                 return ("ok", value) if 0 < value < float("inf") else ("bad output", None)
     return "no time_ns line", None
+
+
+def parse_checksum(output: str) -> str:
+    """Looks for a line like `checksum 12345`."""
+    for line in output.splitlines():
+        match line.split():
+            case ["checksum", text]:
+                return text
+    return ""
 
 
 def run(experiment: Experiment, folder: Path, say: Callable[[str], None] = print) -> Path:
@@ -59,11 +75,12 @@ def run(experiment: Experiment, folder: Path, say: Callable[[str], None] = print
     failures = 0
     with raw.open("w", newline="") as file:
         writer = csv.writer(file)
-        writer.writerow([*experiment.sweep, "repeat", "status", "time_ns"])
+        writer.writerow([*experiment.sweep, "repeat", "status", "time_ns", "checksum"])
         for repeat, point in plan:
-            status, time_ns = run_once(experiment.command_for(point), experiment.timeout_s)
-            failures += status != "ok"
-            writer.writerow([*point.values(), repeat, status, "" if time_ns is None else time_ns])
+            result = run_once(experiment.command_for(point), experiment.timeout_s)
+            failures += result.status != "ok"
+            time_ns = "" if result.time_ns is None else result.time_ns
+            writer.writerow([*point.values(), repeat, result.status, time_ns, result.checksum])
             file.flush()  # keep what we have, even if someone presses Ctrl-C
     say(f"{len(plan)} runs, {failures} failed, saved in {raw}")
     return raw
@@ -78,6 +95,7 @@ def metadata(experiment: Experiment) -> dict[str, object]:
         "warmups": experiment.warmups,
         "timeout_s": experiment.timeout_s,
         "seed": experiment.seed,
+        "same_answer": experiment.same_answer,
         "date": datetime.now(UTC).isoformat(timespec="seconds"),
         "machine": platform.machine(),
         "cpu": cpu_name(),

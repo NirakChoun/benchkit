@@ -14,7 +14,7 @@ type Point = dict[str, Value]
 
 # Names of the columns that benchkit adds to its tables.
 RESERVED = {
-    "repeat", "status", "time_ns", "median_ns", "min_ns", "p95_ns", "runs", "failed",
+    "repeat", "status", "time_ns", "checksum", "median_ns", "min_ns", "p95_ns", "runs", "failed",
     "speedup", "median_ns_base", "predicted_ns", "limit", "times_slower",
 }  # fmt: skip
 
@@ -32,6 +32,7 @@ class Experiment:
     warmups: int = 1
     timeout_s: float = 60.0
     seed: int = 0
+    same_answer: str | None = None  # the parameter that must not change the checksum
 
     def points(self) -> Iterator[Point]:
         """Every combination of the sweep values."""
@@ -53,7 +54,7 @@ def load(path: Path) -> Experiment:
 
 
 def parse(data: dict[str, Any]) -> Experiment:
-    known = {"name", "command", "sweep", "repeats", "warmups", "timeout_s", "seed"}
+    known = {"name", "command", "sweep", "repeats", "warmups", "timeout_s", "seed", "same_answer"}
     if unknown := sorted(set(data) - known):
         raise ConfigError(f"unknown setting: {', '.join(unknown)}")
     for key in ("name", "command", "sweep"):
@@ -93,6 +94,8 @@ def parse(data: dict[str, Any]) -> Experiment:
             raise ConfigError(f"{key} must be a whole number of at least {smallest}")
     if type(data.get("seed", 0)) is not int:
         raise ConfigError("seed must be a whole number")
+    if "same_answer" in data and data["same_answer"] not in list(sweep):
+        raise ConfigError("same_answer must be the name of a sweep parameter")
     timeout = data.get("timeout_s", 1)
     if type(timeout) not in (int, float) or not 0 < timeout < math.inf:
         raise ConfigError("timeout_s must be a number larger than 0")
@@ -101,7 +104,11 @@ def parse(data: dict[str, Any]) -> Experiment:
         name=name,
         command=tuple(command),
         sweep={k: tuple(v) for k, v in sweep.items()},
-        **{k: data[k] for k in ("repeats", "warmups", "timeout_s", "seed") if k in data},
+        **{
+            k: data[k]
+            for k in ("repeats", "warmups", "timeout_s", "seed", "same_answer")
+            if k in data
+        },
     )
     # Fill in every command now, so a bad format can't stop the experiment halfway.
     for point in experiment.points():

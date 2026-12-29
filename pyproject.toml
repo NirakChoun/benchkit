@@ -1,8 +1,10 @@
 [project]
 name = "benchkit"
 version = "0.1.0"
-description = "Reproducible experiments from one config file, and a model that predicts them"
+description = "Reproducible benchmarks from one config file, compared with a best-case performance model"
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.12"
 dependencies = ["matplotlib>=3.9", "pandas>=2.2"]
 

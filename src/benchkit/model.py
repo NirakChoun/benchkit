@@ -66,6 +66,8 @@ def compare(table: pd.DataFrame, kernel: str, machine: Machine, size: str = "n")
     """Adds the prediction, its limit, and measured / predicted."""
     if kernel not in KERNELS:
         raise ValueError(f"no kernel called {kernel!r}, choose from {', '.join(KERNELS)}")
+    if size not in table:
+        raise ValueError(f"the model needs a sweep parameter called {size!r}")
     predictions = [predict_ns(KERNELS[kernel](int(n)), machine) for n in table[size]]
     result = table.copy()
     result["predicted_ns"] = [p[0] for p in predictions]

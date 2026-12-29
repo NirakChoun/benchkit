@@ -40,6 +40,8 @@ def test_fills_in_the_command() -> None:
         ({"warmups": 0.5}, "warmups must be a whole number"),
         ({"seed": "x"}, "seed must be a whole number"),
         ({"timeout_s": 0}, "timeout_s"),
+        ({"same_answer": "typo"}, "same_answer must be"),
+        ({"same_answer": []}, "same_answer must be"),
         ({"timeout_s": float("nan")}, "timeout_s"),
         ({"command": ["./prog", "{version}", "{n"]}, "brace problem"),
         ({"command": ["./prog", "{version}", "{n}", "{}"]}, "empty braces"),
