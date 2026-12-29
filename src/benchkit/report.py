@@ -17,10 +17,30 @@ def load_raw(folder: Path) -> tuple[pd.DataFrame, dict[str, Any]]:
     text = {
         k: str for k, values in meta["sweep"].items() if any(isinstance(v, str) for v in values)
     }
+    text["checksum"] = str
     raw = pd.read_csv(
         folder / "raw.csv", dtype=text, keep_default_na=False, na_values={"time_ns": [""]}
     )
     return raw, meta
+
+
+def wrong_answers(raw: pd.DataFrame, meta: dict[str, Any]) -> list[str]:
+    """Problems with the checksums, if the experiment asked for a comparison."""
+    same = meta.get("same_answer")
+    if same is None:
+        return []
+    good = raw[raw["status"] == "ok"]
+    if (good["checksum"] == "").any():
+        return ["same_answer is set, but some runs printed no checksum"]
+    others = [key for key in meta["sweep"] if key != same]
+    problems = []
+    for values, rows in good.groupby(others) if others else [((), good)]:
+        if rows["checksum"].nunique() > 1:
+            where = ", ".join(f"{k}={v}" for k, v in zip(others, values, strict=True))
+            answers = rows.groupby(same)["checksum"].unique()
+            shown = "; ".join(f"{name}: {', '.join(found)}" for name, found in answers.items())
+            problems.append(f"different answers{' at ' + where if where else ''} ({shown})")
+    return problems
 
 
 def summarize(raw: pd.DataFrame, keys: list[str]) -> pd.DataFrame:

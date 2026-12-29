@@ -31,6 +31,8 @@ def test_compare_adds_the_gap() -> None:
     assert compare(table, "matmul", SIMPLE)["times_slower"].iloc[0] == 2.0
     with pytest.raises(ValueError, match="choose from matmul, matvec"):
         compare(table, "conv", SIMPLE)
+    with pytest.raises(ValueError, match="called 'n'"):
+        compare(table.rename(columns={"n": "size"}), "matmul", SIMPLE)
 
 
 def test_machine_files_are_checked(tmp_path: Path) -> None:

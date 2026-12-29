@@ -33,27 +33,32 @@ def main(arguments: list[str] | None = None) -> int:
     try:
         if options.action == "run":
             experiment = config.load(options.config)
-            runner.run(experiment, options.out or Path("results") / experiment.name)
+            folder = options.out or Path("results") / experiment.name
+            runner.run(experiment, folder)
         else:
-            make_report(options.folder, options.x, options.baseline)
+            folder = options.folder
+            make_report(folder, options.x, options.baseline)
+        problems = report.wrong_answers(*report.load_raw(folder))
     except (config.ConfigError, FileNotFoundError, ValueError) as e:
         print(f"benchkit: {e}", file=sys.stderr)
         return 2
     except FileExistsError as e:
         print(f"benchkit: {e.filename} already exists, use --out", file=sys.stderr)
         return 2
-    return 0
+    for problem in problems:
+        print(f"benchkit: {problem}", file=sys.stderr)
+    return 1 if problems else 0
 
 
 def predict(options: argparse.Namespace) -> int:
     try:
         machine = model.Machine.load(options.machine)
         raw, meta = report.load_raw(options.folder)
+        table = report.summarize(raw, list(meta["sweep"]))
+        result = model.compare(table, options.kernel, machine)
     except (OSError, ValueError, TypeError) as e:
         print(f"benchkit: {e}", file=sys.stderr)
         return 2
-    table = report.summarize(raw, list(meta["sweep"]))
-    result = model.compare(table, options.kernel, machine)
     result = result.drop(columns=["min_ns", "p95_ns", "runs", "failed"])
     print(f"ESTIMATED for {machine.name}, MEASURED on {meta['cpu']}")
     print(result.to_string(index=False, float_format=lambda v: f"{v:.4g}"))

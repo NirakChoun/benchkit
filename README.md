@@ -30,6 +30,7 @@ uv run benchkit predict examples/machine.toml matmul results/matmul
 name = "matmul"
 command = ["./build/matmul", "{version}", "{n}"]
 repeats = 7
+same_answer = "version"
 
 [sweep]
 version = ["naive", "blocked"]
@@ -45,6 +46,7 @@ n = [64, 128, 256, 512, 1024]
 | `warmups` | 1 | Runs per combination that are thrown away first |
 | `timeout_s` | 60 | Seconds before a run is stopped and recorded as failed |
 | `seed` | 0 | Fixes the shuffled order of the runs, so it can be repeated |
+| `same_answer` | off | A sweep parameter that must not change the checksum. If it does, benchkit says where and exits with 1 |
 
 An unknown setting is an error, so a typo can't silently change an experiment.
 
@@ -55,6 +57,8 @@ The program times itself and prints one line:
 ```text
 time_ns 12345
 ```
+
+It can also print `checksum 678`, a number made from its result. With `same_answer = "version"`, benchkit checks that every version gives the same checksum, so a fast but wrong version gets caught.
 
 ## What's Inside
 
@@ -87,6 +91,8 @@ time_ns 12345
 
 The bandwidth numbers in `examples/machine.toml` are measured, the cache size is reported by macOS, and the peak speed is estimated.
 
+The raw data behind this table is in [`docs/matmul-m2-pro`](docs/matmul-m2-pro). It was recorded before benchkit saved checksums, and the example has since switched from the wall clock to a monotonic clock. `git_dirty` is true because the example was committed right after the run.
+
 ## Testing
 
 ```sh
@@ -95,7 +101,7 @@ uv run mypy src tests
 uv run pytest
 ```
 
-GitHub Actions runs the checks on every pull request. In the benchmark, both versions print a checksum of their result, so a wrong answer can be noticed.
+GitHub Actions runs the checks on every pull request.
 
 ## Limits
 
@@ -103,3 +109,7 @@ GitHub Actions runs the checks on every pull request. In the benchmark, both ver
 - The model only knows two kernels: `matmul` and `matvec`.
 - The model ignores latency and vectorization.
 - The results above come from one machine.
+
+## License
+
+MIT

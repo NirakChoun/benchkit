@@ -33,12 +33,12 @@ if kind == "binary": sys.stdout.buffer.write(b"\\xff\\xfe\\ntime_ns 125\\n")
 )
 def test_every_kind_of_failure(kind: str, expected: tuple[str, float | None]) -> None:
     timeout = 1.0 if kind == "hang" else 30.0
-    assert run_once([sys.executable, "-c", FAKE, kind], timeout) == expected
+    assert run_once([sys.executable, "-c", FAKE, kind], timeout)[:2] == expected
 
 
 def test_a_missing_program_is_a_result() -> None:
-    status, time_ns = run_once(["./does-not-exist"], 1)
-    assert status.startswith("can't start") and time_ns is None
+    result = run_once(["./does-not-exist"], 1)
+    assert result.status.startswith("can't start") and result.time_ns is None
 
 
 def test_failures_are_kept(tmp_path: Path) -> None:
