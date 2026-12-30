@@ -33,7 +33,7 @@ repeats = 7
 same_answer = "version"
 
 [sweep]
-version = ["naive", "blocked"]
+version = ["naive", "ikj", "blocked"]
 n = [64, 128, 256, 512, 1024]
 ```
 
@@ -87,11 +87,11 @@ It can also print `checksum 678`, a number made from its result. With `same_answ
 - **The model is a best case, not a forecast.** It assumes the core reaches its estimated peak of 56 GFLOP/s, and I ran it after measuring.
 - **Blocked** stays 3 to 4 times slower than the model at every size.
 - **Naive** goes from 14 times slower at n = 64 to 58 times slower at n = 1024. The model counts operations and bytes, but not the order in which memory is read, so it gives both versions the same time.
-- **The speedup isn't only from blocking.** The blocked version also changes the loop order, and this experiment doesn't separate the two.
+- **The speedup isn't only from blocking.** The blocked version also changes the loop order, and this data doesn't separate the two. The example now has a third version, `ikj`, with the new loop order and no blocks. Naive to `ikj` shows the effect of the order, and `ikj` to blocked shows the effect of the blocks.
 
 The bandwidth numbers in `examples/machine.toml` are measured, the cache size is reported by macOS, and the peak speed is estimated.
 
-The raw data behind this table is in [`docs/matmul-m2-pro`](docs/matmul-m2-pro). It was recorded before benchkit saved checksums, and the example has since switched from the wall clock to a monotonic clock. `git_dirty` is true because the example was committed right after the run.
+The raw data behind this table is in [`docs/matmul-m2-pro`](docs/matmul-m2-pro). It was recorded before the example had `ikj` and before benchkit saved checksums, and the example has since switched from the wall clock to a monotonic clock. `git_dirty` is true because the example was committed right after the run.
 
 ## Testing
 

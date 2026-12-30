@@ -15,6 +15,15 @@ static void naive(size_t n, const double *a, const double *b, double *c) {
         }
 }
 
+/* The loop order of blocked, without the blocks. */
+static void ikj(size_t n, const double *a, const double *b, double *c) {
+    for (size_t i = 0; i < n; i++)
+        for (size_t k = 0; k < n; k++) {
+            double x = a[i * n + k];
+            for (size_t j = 0; j < n; j++) c[i * n + j] += x * b[k * n + j];
+        }
+}
+
 static void blocked(size_t n, const double *a, const double *b, double *c) {
     for (size_t ii = 0; ii < n; ii += TILE)
         for (size_t kk = 0; kk < n; kk += TILE)
@@ -40,6 +49,8 @@ int main(int argc, char **argv) {
     clock_gettime(CLOCK_MONOTONIC, &start);
     if (strcmp(argv[1], "naive") == 0)
         naive(n, a, b, c);
+    else if (strcmp(argv[1], "ikj") == 0)
+        ikj(n, a, b, c);
     else if (strcmp(argv[1], "blocked") == 0)
         blocked(n, a, b, c);
     else

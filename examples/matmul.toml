@@ -4,5 +4,5 @@ repeats = 7
 same_answer = "version"
 
 [sweep]
-version = ["naive", "blocked"]
+version = ["naive", "ikj", "blocked"]
 n = [64, 128, 256, 512, 1024]
